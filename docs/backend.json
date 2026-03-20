@@ -1,0 +1,462 @@
+{
+  "entities": {
+    "Material": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Material",
+      "type": "object",
+      "description": "Represents a type of material or supply used in the power plant, storing its static information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Material entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the material."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the material, including its specifications and use."
+        },
+        "sku": {
+          "type": "string",
+          "description": "Stock Keeping Unit, a unique code for inventory tracking."
+        },
+        "unitOfMeasure": {
+          "type": "string",
+          "description": "The unit in which the material is measured (e.g., 'kg', 'pcs', 'liter')."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category the material belongs to (e.g., 'Fuel', 'Lubricant', 'Spare Part', 'Safety Equipment')."
+        },
+        "minimumStockLevel": {
+          "type": "number",
+          "description": "The minimum desired stock level for this material, triggering reorder alerts."
+        },
+        "maximumStockLevel": {
+          "type": "number",
+          "description": "The maximum desired stock level for this material, for storage planning."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the material is currently active and in use."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the material record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the material record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "sku",
+        "unitOfMeasure",
+        "category",
+        "isActive"
+      ]
+    },
+    "Supplier": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Supplier",
+      "type": "object",
+      "description": "Represents a supplier from whom materials are procured.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Supplier entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the supplier."
+        },
+        "contactPerson": {
+          "type": "string",
+          "description": "The main contact person at the supplier."
+        },
+        "email": {
+          "type": "string",
+          "description": "The contact email address of the supplier.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "The contact phone number of the supplier."
+        },
+        "address": {
+          "type": "string",
+          "description": "The physical address of the supplier."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any additional notes or comments about the supplier."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the supplier record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the supplier record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "contactPerson",
+        "email",
+        "phone"
+      ]
+    },
+    "Department": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Department",
+      "type": "object",
+      "description": "Represents a department or cost center within the power plant that consumes materials.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Department entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the department (e.g., 'Maintenance', 'Operations', 'Safety')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the department's function."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the department record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the department record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user within the system, linking to an external authentication system for security.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity, typically provided by the external authentication system."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address, typically provided by the external authentication system.",
+          "format": "email"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user within the PowerTrack Logistics system (e.g., 'Warehouse Manager', 'Operator', 'Administrator')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "fullName",
+        "role"
+      ]
+    },
+    "InboundEntry": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InboundEntry",
+      "type": "object",
+      "description": "Records an incoming shipment or delivery of materials into inventory.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the InboundEntry entity."
+        },
+        "materialId": {
+          "type": "string",
+          "description": "Reference to the Material being received. (Relationship: Material 1:N InboundEntry)"
+        },
+        "supplierId": {
+          "type": "string",
+          "description": "Reference to the Supplier of the materials. (Relationship: Supplier 1:N InboundEntry)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the material received."
+        },
+        "receiptDate": {
+          "type": "string",
+          "description": "The date and time when the materials were received.",
+          "format": "date-time"
+        },
+        "batchNumber": {
+          "type": "string",
+          "description": "An optional batch number for traceability of the received materials."
+        },
+        "expirationDate": {
+          "type": "string",
+          "description": "The expiration date for perishable or shelf-life sensitive materials.",
+          "format": "date"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any additional notes or comments about the inbound entry."
+        },
+        "receivedByUserId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who recorded this inbound entry. (Relationship: UserProfile 1:N InboundEntry)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the inbound entry record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the inbound entry record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "materialId",
+        "supplierId",
+        "quantity",
+        "receiptDate",
+        "receivedByUserId"
+      ]
+    },
+    "OutboundEntry": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OutboundEntry",
+      "type": "object",
+      "description": "Records an outgoing issue or usage of materials from inventory.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the OutboundEntry entity."
+        },
+        "materialId": {
+          "type": "string",
+          "description": "Reference to the Material being issued. (Relationship: Material 1:N OutboundEntry)"
+        },
+        "departmentId": {
+          "type": "string",
+          "description": "Reference to the Department that received or used the materials. (Relationship: Department 1:N OutboundEntry)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the material issued."
+        },
+        "issueDate": {
+          "type": "string",
+          "description": "The date and time when the materials were issued.",
+          "format": "date-time"
+        },
+        "purpose": {
+          "type": "string",
+          "description": "The reason or purpose for issuing the materials (e.g., 'Maintenance', 'Repair', 'New Installation', 'Testing')."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any additional notes or comments about the outbound entry."
+        },
+        "issuedByUserId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who recorded this outbound entry. (Relationship: UserProfile 1:N OutboundEntry)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the outbound entry record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the outbound entry record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "materialId",
+        "departmentId",
+        "quantity",
+        "issueDate",
+        "purpose",
+        "issuedByUserId"
+      ]
+    },
+    "FunctionalLocation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Functional Location",
+      "type": "object",
+      "description": "Represents a specific location within the power plant where equipment is installed or an activity occurs.",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the location." },
+        "code": { "type": "string", "description": "A structured code for the location (e.g., PM1-GT11-GEN-001)." },
+        "name": { "type": "string", "description": "A descriptive name for the location." },
+        "system": { "type": "string", "description": "The plant system this location belongs to (e.g., 'Turbine Gas', 'Máy phát')." },
+        "subsystem": { "type": "string", "description": "A more specific subsystem." },
+        "description": { "type": "string", "description": "Detailed description of the location and its purpose." },
+        "parentLocationId": { "type": "string", "description": "Reference to a parent location for hierarchical structures." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "name", "system"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/user_profiles/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user-specific profile information, including their assigned role for Database Access Control (DBAC). This is private data, owned by the `userId`. Access is typically `request.auth.uid == userId` for read/write on one's own profile, and role-based for administrative access to others' profiles.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, corresponding to `request.auth.uid`."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/materials/{materialId}",
+        "definition": {
+          "entityName": "Material",
+          "schema": {
+            "$ref": "#/backend/entities/Material"
+          },
+          "description": "Stores static information about materials and supplies used in the power plant. Access is role-based, allowing authorized users (e.g., 'Warehouse Manager', 'Administrator') to manage inventory items. This collection has a homogeneous security posture, supporting secure `list` operations.",
+          "params": [
+            {
+              "name": "materialId",
+              "description": "The unique identifier for the material."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/suppliers/{supplierId}",
+        "definition": {
+          "entityName": "Supplier",
+          "schema": {
+            "$ref": "#/backend/entities/Supplier"
+          },
+          "description": "Stores information about suppliers from whom materials are procured. Access is role-based, allowing authorized users to manage supplier details. This collection has a homogeneous security posture, supporting secure `list` operations.",
+          "params": [
+            {
+              "name": "supplierId",
+              "description": "The unique identifier for the supplier."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/departments/{departmentId}",
+        "definition": {
+          "entityName": "Department",
+          "schema": {
+            "$ref": "#/backend/entities/Department"
+          },
+          "description": "Stores information about departments or cost centers within the power plant that consume materials. Access is role-based, allowing authorized users to manage department details. This collection has a homogeneous security posture, supporting secure `list` operations.",
+          "params": [
+            {
+              "name": "departmentId",
+              "description": "The unique identifier for the department."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/inbound_entries/{inboundEntryId}",
+        "definition": {
+          "entityName": "InboundEntry",
+          "schema": {
+            "$ref": "#/backend/entities/InboundEntry"
+          },
+          "description": "Records details of incoming material shipments. Includes `receivedByUserId` as a denormalized field for audit and authorization checks for the user who recorded the entry, ensuring authorization independence for individual record ownership. Access is primarily role-based for creation and listing.",
+          "params": [
+            {
+              "name": "inboundEntryId",
+              "description": "The unique identifier for the inbound inventory entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/outbound_entries/{outboundEntryId}",
+        "definition": {
+          "entityName": "OutboundEntry",
+          "schema": {
+            "$ref": "#/backend/entities/OutboundEntry"
+          },
+          "description": "Records details of outgoing material issues or usage. Includes `issuedByUserId` as a denormalized field for audit and authorization checks for the user who recorded the entry, ensuring authorization independence for individual record ownership. Access is primarily role-based for creation and listing.",
+          "params": [
+            {
+              "name": "outboundEntryId",
+              "description": "The unique identifier for the outbound inventory entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/functional_locations/{locationId}",
+        "definition": {
+          "entityName": "FunctionalLocation",
+          "schema": {
+            "$ref": "#/backend/entities/FunctionalLocation"
+          },
+          "description": "Stores functional locations within the plant. Access is role-based.",
+          "params": [
+            {
+              "name": "locationId",
+              "description": "The unique identifier for the functional location."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The proposed Firestore structure for PowerTrack Logistics prioritizes security, scalability, and debuggability by strictly adhering to the core design principles and strategy mandates. The system is designed to manage material information, track inbound/outbound inventory movements, and provide an inventory overview for a thermal power plant. The authorization model is based on Database Access Control (DBAC), using user roles stored within the database.\n\n**Authorization Independence (CRITICAL):** This structure explicitly avoids hierarchical authorization dependencies that would require `get()` calls in security rules to check parent document data. For transactional records such as `InboundEntry` and `OutboundEntry`, the `receivedByUserId` and `issuedByUserId` are denormalized and stored directly within each entry document. This allows security rules to check ownership or responsibility (e.g., `request.auth.uid == resource.data.receivedByUserId`) without fetching data from other documents, thereby preserving the atomicity of operations and simplifying rule logic. For global administrative collections like `materials`, `suppliers`, and `departments`, authorization is based on a user's role. While retrieving the user's role from their `/user_profiles/{userId}` document requires a `get()` call, this is a `get()` to the *user's own profile*, which is an accepted and non-complex pattern for DBAC, and does not involve cross-document dependencies within the application's core data hierarchy.\n\n**QAPs (Rules are not Filters):** The design ensures Query Against Permissions (QAPs) are met through **Structural Segregation**. Each collection is designed to hold documents with a homogeneous security posture. For example, all documents in `/materials` are accessible based on the same set of roles. This means that security rules can define broad access permissions (e.g., 'Warehouse Managers' can read all documents in `/materials`), allowing client-side `list` queries to be secured without requiring complex, performance-impacting filters in the rules. Similarly, `/user_profiles/{userId}` uses path-based ownership, where `list` queries are inherently limited to the authenticated user's own profile or require explicit administrative permissions, thereby preventing unintended data exposure and ensuring efficient querying.\n\n**Clarity of Intent & DBAC:** The `/user_profiles/{userId}` collection explicitly stores the `role` for each user (`e.g., 'Warehouse Manager', 'Operator', 'Administrator'`). This makes authorization intent clear: rules can directly check `request.auth.uid` against document fields (like `receivedByUserId`) or refer to the user's role (retrieved from their profile) to grant or deny access. Wildcards are descriptive (e.g., `{materialId}`), enhancing predictability. This approach makes security rules robust and debuggable.\n\n**Note on User Error:** The user reported a `Runtime Error: Missing NEXT_PUBLIC_FIREBASE_CONFIG environment variable.` This is a front-end client-side configuration error related to environment variables and is outside the scope of Firestore data structure design. The proposed Firestore structure assumes proper client-side configuration for Firebase initialization."
+  }
+}
+    

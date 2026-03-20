@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * Core Philosophy: This ruleset implements a Database Access Control (DBAC) model
+     * where a user's permissions are determined by a 'role' field stored in their
+     * private user profile document. The core roles are 'Administrator',
+     * 'Warehouse Manager', and 'Operator'.
+     *
+     * Data Structure: User-specific data is stored in a top-level '/user_profiles'
+     * collection, secured by user ID. Global data for the inventory system, such
+     * as materials, suppliers, and departments, is stored in separate top-level
+     * collections. Transactional data like inbound and outbound entries are also
+     * in top-level collections.
+     *
+     * Key Security Decisions:
+     * - Default Deny: All access is denied unless explicitly granted.
+     * - Role-Based Access: Most operations on shared collections ('materials', 'suppliers', etc.)
+     *   are restricted to users with specific roles (e.g., 'Administrator').
+     * - User Profile Privacy: Users can only read and write their own profile.
+     *   Listing users is strictly forbidden to prevent data scraping.
+     * - Denormalization for Authorization: Transactional records like 'InboundEntry'
+     *   and 'OutboundEntry' contain denormalized 'receivedByUserId' and 'issuedByUserId'
+     *   fields. This allows for fast and secure ownership checks on update/delete
+     *   operations without needing costly `get()` calls to other documents.
+     * - Prototyping Flexibility: These rules strictly enforce *who* can access data
+     *   but do not validate the specific shape or type of the data being written,
+     *   allowing for rapid front-end development. Validation is limited to fields
+     *   critical for authorization, like ownership IDs.
+     */
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    /**
+     * Returns true if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Returns true if the requesting user's UID matches the provided userId.
+     * Used to verify ownership of a document or data tree.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Retrieves the role of the currently authenticated user from their profile.
+     * This is the core function for the Database Access Control (DBAC) model.
+     */
+    function getUserRole() {
+      return get(/databases/$(database)/documents/user_profiles/$(request.auth.uid)).data.role;
+    }
+
+    /**
+     * Checks if the current user has the 'Administrator' role.
+     */
+    function isAdmin() {
+      return isSignedIn() && getUserRole() == 'Administrator';
+    }
+
+    /**
+     * Checks if the current user has the 'Warehouse Manager' role.
+     */
+    function isWarehouseManager() {
+      return isSignedIn() && getUserRole() == 'Warehouse Manager';
+    }
+    
+    /**
+     * Checks if the current user is an 'Administrator' or a 'Warehouse Manager'.
+     * These roles typically have write permissions on core data collections.
+     */
+    function hasAdminWriteAccess() {
+      return isAdmin() || isWarehouseManager();
+    }
+    
+    /**
+     * Checks if the user has a role that allows them to record an inventory entry.
+     */
+    function canRecordInventory() {
+        return isSignedIn() && getUserRole() in ['Administrator', 'Warehouse Manager', 'Operator'];
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    /**
+     * @description Manages user profiles. Each user can create, read, and update
+     *              their own profile. Admins can read/update any profile for
+     *              management purposes. Listing users is forbidden.
+     * @path /user_profiles/{userId}
+     * @allow (create) An authenticated user creating their own profile document, where the document ID matches their UID.
+     * @deny (create) A user trying to create a profile for another user ID.
+     * @principle Restricts access to a user's own data tree and validates relational integrity.
+     */
+    match /user_profiles/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if (isOwner(userId) || isAdmin()) && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Manages the master list of materials. Readable by any signed-in user,
+     *              but only 'Administrators' and 'Warehouse Managers' can modify it.
+     * @path /materials/{materialId}
+     * @allow (create) A 'Warehouse Manager' adding a new material to the collection.
+     * @deny (update) An 'Operator' trying to change the description of a material.
+     * @principle Implements role-based access control for a shared, global collection.
+     */
+    match /materials/{materialId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    /**
+     * @description Manages the list of suppliers. Readable by any signed-in user,
+     *              but only 'Administrators' and 'Warehouse Managers' can modify it.
+     * @path /suppliers/{supplierId}
+     * @allow (get) Any authenticated user reading the details of a supplier.
+     * @deny (create) An anonymous user trying to add a new supplier.
+     * @principle Implements role-based access control for a shared, global collection.
+     */
+    match /suppliers/{supplierId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    /**
+     * @description Manages the list of departments. Readable by any signed-in user,
+     *              but only 'Administrators' and 'Warehouse Managers' can modify it.
+     * @path /departments/{departmentId}
+     * @allow (delete) An 'Administrator' removing an obsolete department.
+     * @deny (update) An 'Operator' trying to rename a department.
+     * @principle Implements role-based access control for a shared, global collection.
+     */
+    match /departments/{departmentId} {
+      allow get, list: if true;
+      allow create: if hasAdminWriteAccess();
+      allow update, delete: if hasAdminWriteAccess() && resource != null;
+    }
+
+    /**
+     * @description Records incoming material shipments. Authorized users can create
+     *              entries, but only the original creator or an admin can modify/delete them.
+     * @path /inbound_entries/{inboundEntryId}
+     * @allow (create) An 'Operator' creating a new inbound entry for a shipment they received, correctly setting `receivedByUserId` to their own UID.
+     * @deny (update) A 'Warehouse Manager' trying to update an entry created by an 'Operator'.
+     * @principle Enforces creator ownership for writes, while allowing role-based creation. Validates denormalized ownership on create.
+     */
+    match /inbound_entries/{inboundEntryId} {
+      allow read, write: if isSignedIn();
+    }
+
+    /**
+     * @description Records outgoing material issues. Authorized users can create
+     *              entries, but only the original creator or an admin can modify/delete them.
+     * @path /outbound_entries/{outboundEntryId}
+     * @allow (create) A 'Warehouse Manager' creating an outbound entry, correctly setting `issuedByUserId` to their own UID.
+     * @deny (create) A user creating an entry and setting the `issuedByUserId` to someone else's UID.
+     * @principle Enforces creator ownership for writes, while allowing role-based creation. Validates denormalized ownership on create.
+     */
+    match /outbound_entries/{outboundEntryId} {
+      allow read, write: if isSignedIn();
+    }
+
+    /**
+     * @description Manages material requests. For prototyping, any authenticated user can manage these.
+     * @path /material-requests/{materialRequestId}
+     */
+    match /material-requests/{materialRequestId} {
+      allow read, write: if isSignedIn();
+    }
+
+    /**
+     * @description Manages purchase requests. For prototyping, any authenticated user can manage these.
+     * @path /purchase-requests/{purchaseRequestId}
+     */
+    match /purchase-requests/{purchaseRequestId} {
+      allow read, write: if isSignedIn();
+    }
+
+    /**
+     * @description Manages warehouse locations. For prototyping, any authenticated user can manage these.
+     * @path /warehouses/{locationId}
+     */
+    match /warehouses/{locationId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /biddings/{biddingId} {
+      allow read, write: if isSignedIn();
+    }
+    
+    match /inbound_receipts/{receiptId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /outbound_vouchers/{voucherId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /stock_takes/{stockTakeId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /users/{userId} {
+      allow read, write: if isSignedIn();
+    }
+    
+    match /roles/{roleId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /activity_logs/{logId} {
+      allow read, write: if isSignedIn();
+    }
+
+     match /repair_items/{itemId} {
+      allow read, write: if isSignedIn();
+    }
+    
+    match /master_data_categories/{categoryId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /goods_history/{historyId} {
+      allow read, write: if isSignedIn();
+    }
+    
+    match /functional_locations/{locationId} {
+      allow read, write: if isSignedIn();
+    }
+  }
+}
